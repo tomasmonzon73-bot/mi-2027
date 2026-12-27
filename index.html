@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#ffd22e"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mi 2027"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--ink:light-dark(#14161c,#f2f3f5);--dim:light-dark(#565b66,#a9b0be);--line:light-dark(#dcdce1,#38383a);--soft:light-dark(#ebebf0,#2c2c2e);--blue:light-dark(#1546c9,#7ea2ff);--onblue:light-dark(#fff,#0b1020);--red:light-dark(#c8231a,#ff8a80);--mat:light-dark(#ffd22e,#e3b51c);--onmat:#16140c}
+:root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--ink:#14161c;--dim:#565b66;--line:#dcdce1;--soft:#ebebf0;--blue:#1546c9;--onblue:#fff;--red:#c8231a;--mat:#ffd22e;--onmat:#16140c}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -131,7 +131,7 @@ dialog{background:var(--card);border-radius:20px}
 body{overflow-wrap:anywhere}#score,.b,.pt,.lnk,#nav{overflow-wrap:normal}.tx,.st,.seg>*,.goals>*,.wk .n,section,.card,.row>*{min-width:0;max-width:100%}.tx{flex:1}.rem .lnk{padding:0 14px}.rem b{flex:1 1 100%}.rem .b{flex:1}
 #inst .rem{margin:0 0 14px}.wi .rem{margin:8px 0 0}
 select{-webkit-appearance:none;appearance:none;padding-right:30px;background-image:linear-gradient(45deg,#0000 50%,currentColor 50%),linear-gradient(-45deg,#0000 50%,currentColor 50%)!important;background-size:6px 6px!important;background-position:right 17px center,right 11px center!important;background-repeat:no-repeat!important}
-#fin{--ci:light-dark(#1546c9,#5b84ee);--co:light-dark(#d9820f,#c9780f)}#fin h2{margin:0 0 12px}#asis{margin:18px 0 28px}
+#fin{--ci:#1546c9;--co:#d9820f}#fin h2{margin:0 0 12px}#asis{margin:18px 0 28px}
 .as{list-style:none;margin:0;padding:2px 16px;background:var(--card);border-radius:14px}.as li{padding:12px 0;border-bottom:1px solid var(--line);line-height:1.35}.as li:last-child{border:0}.as .al b{color:var(--red)}
 #cub,#hist{background:var(--card);border-radius:14px;padding:16px}.cb b{display:block;font-size:26px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}.cb span,.cs{color:var(--dim);font-size:14px}.cb{margin-bottom:16px}.cb.fi{margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line)}#cub .late{font-size:14px}
 .lg{display:flex;gap:16px;font-size:14px;color:var(--dim)}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}.ci{background:var(--ci)}.co{background:var(--co)}
@@ -139,7 +139,8 @@ select{-webkit-appearance:none;appearance:none;padding-right:30px;background-ima
 .pr{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:140px;margin-bottom:6px;border-bottom:1px solid var(--line)}.pr i{width:14px;border-radius:4px 4px 0 0}.hd2{margin:12px 0 8px;line-height:1.4}
 #hist summary{color:var(--blue);min-height:44px;display:flex;align-items:center;cursor:pointer}#hist table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}#hist th,#hist td{text-align:right;padding:6px 0;border-bottom:1px solid var(--line)}#hist th:first-child,#hist td:first-child{text-align:left}
 .sw{flex:none;width:52px;height:32px;border:0;border-radius:16px;background:var(--line);padding:2px;position:relative}.sw::after{content:"";position:absolute;inset:-6px}.sw i{display:block;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:translate .2s}.sw[aria-checked=true]{background:var(--blue)}.sw[aria-checked=true] i{translate:20px 0}.card.list{padding:2px 16px}.card.list input{background:var(--soft)}
-</style></head><body>
+
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#f2f3f5;--dim:#a9b0be;--line:#38383a;--soft:#2c2c2e;--blue:#7ea2ff;--onblue:#0b1020;--red:#ff8a80;--mat:#e3b51c}#fin{--ci:#5b84ee;--co:#c9780f}}</style></head><body>
 <header class="full">
  <div class="in top"><div><h1 id="h1">Mi 2027</h1><p id="date"></p></div><div class="score" id="score"></div></div>
  <svg id="belt" viewBox="0 0 1200 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
