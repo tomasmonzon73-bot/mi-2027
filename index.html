@@ -226,19 +226,28 @@ const C=()=>({...DEF,...(S.config.main||{})}),H=()=>C().habits,nom=()=>C().name?
 const dump=()=>JSON.stringify({app:'mi-2027',v:1,data:{...S,config:{main:{...C(),areas:areas(),ins:cats('in')}}}});
 
 // guardado: una escritura por vez por documento
-const chain={};
-function w(col,id,op,data){
- if(!db||!ready[col]){toast(dead?'Sin conexión: no se guardó.':'Todavía estoy cargando tus datos. Probá de nuevo.');return false}
- const path=col+'/'+id,old=S[col][id];
+// Cada cambio se ve al instante y va a una cola. Si se corta la conexión, espera ahí y se sube solo.
+const LS=(k,v)=>{if(LOCAL)return null;try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v));return true}catch{return null}};
+let cola=LS('27-cola')||[],subiendo=false,espera=0,tSube,tCon;
+function ap(col,id,op,data){const old=S[col][id];
  if(op==='delete')delete S[col][id];
- else if(op==='update'){S[col][id]={...old,...data};if(data.done&&typeof data.done==='object')S[col][id].done={...(old.done||{}),...data.done}}
- else S[col][id]=data;
- render();
- const go=()=>{const r=db.doc(path);return op==='delete'?r.delete():r[op](data)};
- chain[path]=(chain[path]||Promise.resolve()).then(()=>go().catch(e=>e.code==='unavailable'?new Promise(r=>setTimeout(r,700+Math.random()*600)).then(go):Promise.reject(e))).catch(e=>{
-  toast('No se pudo guardar. Revisá la conexión y volvé a intentar.');db.doc(path).get().then(s=>{if(s.exists)S[col][id]=s.data();else delete S[col][id];render()}).catch(()=>{})});
- return true}
-const put=(c,id,data)=>w(c,id,S[c][id]?'update':'set',data),del=(c,id,msg)=>{const o=S[c][id];if(o&&w(c,id,'delete')&&msg)toast(msg,()=>w(c,id,'set',o))};
+ else if(old&&op!=='set'){S[col][id]={...old,...data};if(data.done&&typeof data.done==='object')S[col][id].done={...(old.done||{}),...data.done}}
+ else S[col][id]=data}
+const lim=(p,ms=15000)=>Promise.race([p,new Promise((_,x)=>setTimeout(()=>x({code:'unavailable'}),ms))]);
+const aviso=()=>net(dead||(espera>1&&cola.length)?(cola.length?'Sin conexión. Lo que marcaste está guardado acá y se sube solo.':'Sin conexión. Podés seguir usando la app, me reconecto solo.'):'');
+let ronda=0;
+async function subirCola(ya){clearTimeout(tSube);tSube=0;if((subiendo&&ya!==true)||!db)return;subiendo=true;const n=++ronda;
+ while(cola.length){const[col,id,op,data]=cola[0],d=db.doc(col+'/'+id);
+  try{await lim((async()=>{if(op==='delete')return d.delete();if(op==='put')return(await d.get()).exists?d.update(data):d.set(data);return d[op](data)})());if(n!==ronda)return;cola.shift();espera=0;LS('27-cola',cola)}
+  catch(e){if(n!==ronda)return;if(!/invalid|permission|denied|quota|too_large|not_found/.test(e?.code||'')){espera=Math.min(6,espera+1);tSube=setTimeout(()=>subirCola(),Math.min(30000,700*2**espera));break}
+   cola.shift();LS('27-cola',cola);toast('No se pudo guardar. Revisá la conexión y volvé a intentar.');
+   try{const x=await lim(d.get());if(x.exists)S[col][id]=x.data();else delete S[col][id];render()}catch{}}}
+ subiendo=false;aviso()}
+function w(col,id,op,data){
+ if(!ready[col]){toast('Todavía estoy cargando tus datos. Probá de nuevo.');return false}
+ ap(col,id,op,data);cola.push([col,id,op,data]);if(!LS('27-cola',cola)&&!LOCAL&&!db){cola.pop();toast('Sin conexión: no se guardó.');return false}
+ LS('27-copia',S);render();if(!tSube)subirCola();if(dead)aviso();return true}
+const put=(c,id,data)=>w(c,id,LOCAL?S[c][id]?'update':'set':'put',data),del=(c,id,msg)=>{const o=S[c][id];if(o&&w(c,id,'delete')&&msg)toast(msg,()=>w(c,id,'set',o))};
 const setCfg=o=>put('config','main',o);
 
 // puntos
@@ -441,11 +450,23 @@ const tick=()=>{const t=today();if(t!==last){if(st.mo===last.slice(0,7))st.mo=t.
 const IN=['tt','st','amt','cur','nt','ms','ci'];
 function net(m){$('net').hidden=!m;$('net').firstElementChild.textContent=m||''}
 function start(h){h=h||{};if(h.st)Object.assign(st,h.st);else if(TABS[location.hash.slice(1)])st.tab=location.hash.slice(1);for(const i of IN)if(h.f?.[i])$(i).value=h.f[i];if(LOCAL)$('menu').hidden=true;if(!areas().includes(st.area))st.area=areas()[0];render();boot(h.dl)}
-async function boot(rd){const slow=setTimeout(()=>net('No llego a tus datos todavía. Sigo intentando.'),12000);
+let vez=0,cortar=[],fallas=0,oculto=0;
+function conectar(rd){clearTimeout(tCon);const n=++vez;cortar.splice(0).forEach(f=>{try{f()}catch{}});
+ for(const c of Object.keys(S)){const f=db.collection(c).onSnapshot(q=>{if(n!==vez)return;if(q.metadata.fromCache&&ready[c])return;
+   S[c]=Object.fromEntries(q.docs.map(x=>[x.id,x.data()]));for(const x of cola)if(x[0]===c)ap(...x);
+   if(!q.metadata.fromCache){ready[c]=true;vivo[c]=n}
+   if(Object.keys(S).every(k=>vivo[k]===n)){clearTimeout(slow);dead=false;fallas=0;aviso();LS('27-copia',S);subirCola();if(rd){const x=rd;rd=null;form(x.kind,x.id,x.v)}}render()},()=>{if(n!==vez)return;
+   clearTimeout(slow);dead=true;vez++;aviso();render();tCon=setTimeout(()=>conectar(rd),Math.min(30000,1000*2**fallas++))});
+  if(typeof f==='function')cortar.push(f)}}
+let slow;const vivo={};
+async function boot(rd){slow=setTimeout(()=>{dead=true;aviso()},12000);
+ const guardado=LS('27-copia');if(guardado){for(const c of Object.keys(S)){S[c]=guardado[c]||{};ready[c]=true}render()} // abre con lo último, aun sin conexión
  const u=window.claude?.use;if(u)claude.use('sample').then(s=>sample=s).catch(()=>{});
  try{db=u?await claude.use('db'):null}catch{db=null}
- if(!db){clearTimeout(slow);dead=true;net('No se pueden guardar datos en esta vista. Cerrala y volvé a abrirla.');render();return}
- for(const c of Object.keys(S))db.collection(c).onSnapshot(q=>{S[c]=Object.fromEntries(q.docs.map(x=>[x.id,x.data()]));if(!q.metadata.fromCache)ready[c]=true;if(Object.keys(S).every(k=>ready[k])){clearTimeout(slow);if(!dead)net('');if(rd){const x=rd;rd=null;form(x.kind,x.id,x.v)}}render()},()=>{clearTimeout(slow);dead=true;ready[c]=false;net('Se cortó la conexión con tus datos. Recargá la página.')})}
+ if(!db){clearTimeout(slow);dead=true;if(guardado)aviso();else net('No se pueden guardar datos en esta vista. Cerrala y volvé a abrirla.');render();return}
+ conectar(rd);
+ if(!LOCAL){const volver=()=>{if(dead||Date.now()-oculto>30000){fallas=0;espera=0;conectar()}subirCola(true)};
+  addEventListener('online',volver);document.addEventListener('visibilitychange',()=>{if(document.hidden)oculto=Date.now();else volver()})}}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({st:{...st,chat:st.chat.filter(m=>m.content!=='Pensando…')},f:Object.fromEntries(IN.map(i=>[i,$(i).value])),dl:dl?{kind:dl.kind,id:dl.id,v:dl.read()}:null}));
 hot?.ready?hot.ready(start):start(hot?.data);
 }
